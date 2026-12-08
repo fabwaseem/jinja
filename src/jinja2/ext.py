@@ -730,12 +730,18 @@ class _CommentFinder:
                 self.tokens[self.offset : offset]
             ):
                 if token_type in ("comment", "linecomment"):
-                    try:
-                        prefix, comment = token_value.split(None, 1)
-                    except ValueError:
+                    parts = token_value.split(None, 1)
+
+                    if len(parts) < 2:
                         continue
-                    if prefix in self.comment_tags:
-                        return [comment.rstrip()]
+
+                    if parts[0] in self.comment_tags:
+                        # Return the full comment, including the tag,
+                        # so that Babel can apply its own
+                        # ``strip_comment_tags`` option. Stripping the
+                        # tag here made the option a no-op for Jinja
+                        # templates and lost translator notes.
+                        return [token_value.strip()]
             return []
         finally:
             self.offset = offset
@@ -772,6 +778,11 @@ def babel_extract(
     .. versionchanged:: 2.7
        A `silent` option can now be provided.  If set to `False` template
        syntax errors are propagated instead of being ignored.
+
+    .. versionchanged:: 3.2
+       Extracted comments keep their translator tag, so Babel's
+       ``strip_comment_tags`` option controls whether the tag is
+       stripped. Previously the tag was always stripped.
 
     :param fileobj: the file-like object the messages should be extracted from
     :param keywords: a list of keywords (i.e. function names) that should be
