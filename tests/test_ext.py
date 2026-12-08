@@ -450,9 +450,42 @@ class TestInternationalization:
         assert list(
             babel_extract(source, ("gettext", "ngettext", "_"), ["trans", ":"], {})
         ) == [
-            (3, "gettext", "Hello World", ["first"]),
-            (4, "gettext", "Hello World", ["second"]),
-            (6, "ngettext", ("%(users)s user", "%(users)s users", None), ["third"]),
+            (3, "gettext", "Hello World", ["trans first"]),
+            (4, "gettext", "Hello World", ["trans second"]),
+            (6, "ngettext", ("%(users)s user", "%(users)s users", None), [": third"]),
+        ]
+
+    def test_comment_extract_keeps_tag(self):
+        from jinja2.ext import babel_extract
+
+        source = BytesIO(
+            b"""
+            {# Translators: Same note #}
+            {{ gettext('Hello World') }}
+            ## Translators: line note
+            {{ gettext('Hello Again') }}
+            {# Translators: first
+second #}
+            {{ gettext('Hello Multi') }}
+            {# Translators: #}
+            {{ gettext('Hello Bare') }}
+            {# Note: something else #}
+            {{ gettext('Hello Other') }}
+            """
+        )
+        assert list(
+            babel_extract(
+                source,
+                ("gettext", "ngettext", "_"),
+                ["Translators:"],
+                {"line_comment_prefix": "##"},
+            )
+        ) == [
+            (3, "gettext", "Hello World", ["Translators: Same note"]),
+            (5, "gettext", "Hello Again", ["Translators: line note"]),
+            (8, "gettext", "Hello Multi", ["Translators: first\nsecond"]),
+            (10, "gettext", "Hello Bare", []),
+            (12, "gettext", "Hello Other", []),
         ]
 
     def test_extract_context(self):
